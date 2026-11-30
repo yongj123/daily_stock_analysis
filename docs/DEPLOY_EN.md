@@ -445,7 +445,7 @@ git push
 
 - Actions page shows run history
 - Click specific run record to view detailed logs
-- Analysis reports are saved as Artifacts for 30 days
+- This fork delivers reports through configured notification channels and does not upload report ZIPs or log files.
 
 ### Schedule Details
 
@@ -483,7 +483,7 @@ git push
 A: GitHub Actions scheduled tasks may have 5-15 minute delays, and only trigger when repo has activity. Long periods without commits may cause workflow to be disabled.
 
 **Q: How to view historical reports?**
-A: Actions → Select run record → Artifacts → Download `analysis-reports-xxx`
+A: Find the report in your configured notification channel, such as Gmail. Actions retains the run status and console output.
 
 **Q: Is the free quota enough?**
 A: Each run takes about 2-5 minutes, 22 workdays per month = 44-110 minutes, well below the 2000 minute limit.
