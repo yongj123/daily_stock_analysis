@@ -2486,6 +2486,43 @@ def test_p1_5_yaml_logit_bias_forwarded_and_unrecognized_param_isolated_per_alia
     assert exc_unsupported.value.error_code == "unsupported_deployment_param"
 
 
+def test_gemini_stock_analysis_requests_json_from_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+    from src.llm.transport import use_transport
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-4-hydrogen")
+    monkeypatch.delenv("LITELLM_MODEL", raising=False)
+    monkeypatch.delenv("LLM_CHANNELS", raising=False)
+    payload = {"sentiment_score": 50, "analysis_summary": "No material change."}
+    requests: List[Dict[str, Any]] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        requests.append(json.loads(request.content))
+        return httpx.Response(200, json={
+            "candidates": [{
+                "content": {"role": "model", "parts": [{"text": json.dumps(payload)}]},
+                "finishReason": "STOP",
+            }],
+        })
+
+    Config.reset_instance()
+    try:
+        with use_transport(NativeUnifiedTransport(http_transport=httpx.MockTransport(respond))):
+            analyzer = GeminiAnalyzer()
+            text, model, _ = analyzer._call_litellm_impl(
+                "Analyze this stock and return JSON.",
+                {"response_format": {"type": "json_object"}},
+                response_validator=analyzer._validate_json_response,
+            )
+    finally:
+        Config.reset_instance()
+
+    assert json.loads(text) == payload
+    assert model == "gemini-4-hydrogen"
+    assert len(requests) == 1
+    assert requests[0]["generationConfig"]["responseMimeType"] == "application/json"
+
+
 def test_gemini_http_400_api_key_invalid_classifies_as_auth_and_fails_over() -> None:
     """Real Google Gemini returns HTTP 400 API_KEY_INVALID; multi-key pools must fail over."""
     from src.llm.native_types import NativeAuthenticationError, classify_http_error

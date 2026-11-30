@@ -4201,7 +4201,8 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
 
         Args:
             prompt: User prompt text.
-            generation_config: Dict with optional keys: temperature, max_output_tokens, max_tokens.
+            generation_config: Dict with optional keys: temperature, max_output_tokens,
+                max_tokens, and response_format for Gemini routes.
             response_validator: Optional callable that accepts the raw response text and raises
                 an exception if the response is unacceptable (e.g. not valid JSON).  When it
                 raises, the current model is treated as failed and the next fallback model is
@@ -4220,6 +4221,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
         default_max_tokens = explicit_max_tokens or 8192
         requested_temperature = generation_config.get('temperature', 0.7)
         requested_timeout = generation_config.get("timeout")
+        requested_response_format = generation_config.get("response_format")
 
         models_to_try = [config.litellm_model] + (config.litellm_fallback_models or [])
         models_to_try = [m for m in models_to_try if m]
@@ -4294,6 +4296,8 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
                 }
                 if requested_timeout not in (None, ""):
                     call_kwargs["timeout"] = requested_timeout
+                if requested_response_format is not None and usage_provider == "gemini":
+                    call_kwargs["response_format"] = requested_response_format
                 uses_router = (
                     (use_channel_router and self._router and model in router_model_names)
                     or (self._router and model == config.litellm_model and not use_channel_router)
@@ -4898,6 +4902,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
             # 设置生成配置（Anthropic 路由在 _call_litellm_impl 中读取 config.anthropic_max_tokens，其余路由默认 8192）
             generation_config = {
                 "temperature": config.llm_temperature,
+                "response_format": {"type": "json_object"},
             }
 
             logger.info(f"[LLM Call] Calling {model_name}...")

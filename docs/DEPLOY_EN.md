@@ -449,13 +449,13 @@ git push
 
 ### Schedule Details
 
-Default configuration: **Monday to Friday, 18:00 Beijing Time** auto-execution
+This fork schedules the pre-market report **daily at 08:30 Beijing and Singapore time**, including non-trading days. Manual runs check the trading calendar by default.
 
 Modify time: Edit cron expression in `.github/workflows/00-daily-analysis.yml`:
 
 ```yaml
 schedule:
-  - cron: '0 10 * * 1-5'  # UTC time, +8 = Beijing time
+  - cron: '30 0 * * *'  # 00:30 UTC, 08:30 Beijing time
 ```
 
 Common cron examples:

@@ -232,7 +232,7 @@ daily_stock_analysis/
 
 ### 5. 完成！
 
-默认每个工作日 **18:00（北京时间）** 自动执行。
+此 Fork 默认**每天 08:30（北京时间／新加坡时间）**执行盘前报告，包含休市日。
 
 ---
 
@@ -884,7 +884,7 @@ OpenD 默认地址为 `127.0.0.1:11111`，可用 `FUTU_OPEND_HOST` / `FUTU_OPEND
 ```yaml
 schedule:
   # UTC 时间，北京时间 = UTC + 8
-  - cron: '0 10 * * 1-5'   # 周一到周五 18:00（北京时间）
+  - cron: '30 0 * * *'   # 每天 08:30（北京时间／新加坡时间）
 ```
 
 常用时间对照：
@@ -901,14 +901,14 @@ schedule:
 
 `00-daily-analysis.yml` 支持两种控制方式：
 
-- `TRADING_DAY_CHECK_ENABLED`：仓库级配置（`Settings → Secrets and variables → Actions`），默认 `true`
+- `TRADING_DAY_CHECK_ENABLED`：仓库级配置（`Settings → Secrets and variables → Actions`）。未显式配置时，定时运行默认为 `false`，手动运行默认为 `true`。
 - `workflow_dispatch.force_run`：手动触发时的单次开关，默认 `false`
 
 推荐优先级理解：
 
 | 配置组合 | 非交易日行为 |
 |---------|-------------|
-| `TRADING_DAY_CHECK_ENABLED=true` + `force_run=false` | 跳过执行（默认行为） |
+| `TRADING_DAY_CHECK_ENABLED=true` + `force_run=false` | 跳过执行（手动运行默认行为） |
 | `TRADING_DAY_CHECK_ENABLED=true` + `force_run=true` | 本次强制执行 |
 | `TRADING_DAY_CHECK_ENABLED=false` + `force_run=false` | 始终执行（定时和手动都不检查交易日） |
 | `TRADING_DAY_CHECK_ENABLED=false` + `force_run=true` | 始终执行 |
