@@ -2491,6 +2491,7 @@ def test_gemini_stock_analysis_requests_json_from_provider(monkeypatch: pytest.M
 
     monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
     monkeypatch.setenv("GEMINI_MODEL", "gemini-4-hydrogen")
+    monkeypatch.setenv("GEMINI_REPORT_MAX_OUTPUT_TOKENS", "32768")
     monkeypatch.delenv("LITELLM_MODEL", raising=False)
     monkeypatch.delenv("LLM_CHANNELS", raising=False)
     payload = {"sentiment_score": 50, "analysis_summary": "No material change."}
@@ -2511,7 +2512,10 @@ def test_gemini_stock_analysis_requests_json_from_provider(monkeypatch: pytest.M
             analyzer = GeminiAnalyzer()
             text, model, _ = analyzer._call_litellm_impl(
                 "Analyze this stock and return JSON.",
-                {"response_format": {"type": "json_object"}},
+                {
+                    "response_format": {"type": "json_object"},
+                    "gemini_max_output_tokens": Config.get_instance().gemini_report_max_output_tokens,
+                },
                 response_validator=analyzer._validate_json_response,
             )
     finally:
@@ -2521,6 +2525,7 @@ def test_gemini_stock_analysis_requests_json_from_provider(monkeypatch: pytest.M
     assert model == "gemini-4-hydrogen"
     assert len(requests) == 1
     assert requests[0]["generationConfig"]["responseMimeType"] == "application/json"
+    assert requests[0]["generationConfig"]["maxOutputTokens"] == 32768
 
 
 def test_gemini_http_400_api_key_invalid_classifies_as_auth_and_fails_over() -> None:

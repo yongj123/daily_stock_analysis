@@ -1345,6 +1345,7 @@ class Config:
     gemini_api_key: Optional[str] = None
     gemini_model: str = "gemini-3.6-flash"  # 主模型
     gemini_model_fallback: str = "gemini-3.5-flash-lite"  # 备选模型
+    gemini_report_max_output_tokens: int = 8192
     gemini_temperature: float = 0.7  # 温度参数（0.0-2.0，控制输出随机性，默认0.7）
 
     # Gemini API 请求配置（防止 429 限流）
@@ -2285,6 +2286,12 @@ class Config:
             gemini_api_key=os.getenv('GEMINI_API_KEY'),
             gemini_model=os.getenv('GEMINI_MODEL', 'gemini-3.6-flash'),
             gemini_model_fallback=os.getenv('GEMINI_MODEL_FALLBACK', 'gemini-3.5-flash-lite'),
+            gemini_report_max_output_tokens=parse_env_int(
+                os.getenv("GEMINI_REPORT_MAX_OUTPUT_TOKENS"),
+                8192,
+                field_name="GEMINI_REPORT_MAX_OUTPUT_TOKENS",
+                minimum=1,
+            ),
             gemini_temperature=parse_env_float(os.getenv('GEMINI_TEMPERATURE'), 0.7, field_name='GEMINI_TEMPERATURE'),
             gemini_request_delay=parse_env_float(os.getenv('GEMINI_REQUEST_DELAY'), 2.0, field_name='GEMINI_REQUEST_DELAY', minimum=0.0),
             gemini_max_retries=parse_env_int(os.getenv('GEMINI_MAX_RETRIES'), 5, field_name='GEMINI_MAX_RETRIES', minimum=0),

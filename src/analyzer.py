@@ -4202,7 +4202,8 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
         Args:
             prompt: User prompt text.
             generation_config: Dict with optional keys: temperature, max_output_tokens,
-                max_tokens, and response_format for Gemini routes.
+                max_tokens, and optional response_format and gemini_max_output_tokens
+                for Gemini routes.
             response_validator: Optional callable that accepts the raw response text and raises
                 an exception if the response is unacceptable (e.g. not valid JSON).  When it
                 raises, the current model is treated as failed and the next fallback model is
@@ -4218,10 +4219,10 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
             generation_config.get('max_output_tokens')
             or generation_config.get('max_tokens')
         )
-        default_max_tokens = explicit_max_tokens or 8192
         requested_temperature = generation_config.get('temperature', 0.7)
         requested_timeout = generation_config.get("timeout")
         requested_response_format = generation_config.get("response_format")
+        gemini_max_output_tokens = generation_config.get("gemini_max_output_tokens")
 
         models_to_try = [config.litellm_model] + (config.litellm_fallback_models or [])
         models_to_try = [m for m in models_to_try if m]
@@ -4247,6 +4248,8 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
             if legacy_router_model_list and model == config.litellm_model and not use_channel_router:
                 recovery_model_list = legacy_router_model_list
             usage_model, usage_provider = resolved_model_provider_identity(model, recovery_model_list)
+            gemini_route = usage_provider == "gemini"
+            default_max_tokens = explicit_max_tokens or (gemini_max_output_tokens if gemini_route else None) or 8192
             if usage_provider:
                 last_provider = usage_provider
 
@@ -4296,7 +4299,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
                 }
                 if requested_timeout not in (None, ""):
                     call_kwargs["timeout"] = requested_timeout
-                if requested_response_format is not None and usage_provider == "gemini":
+                if requested_response_format is not None and gemini_route:
                     call_kwargs["response_format"] = requested_response_format
                 uses_router = (
                     (use_channel_router and self._router and model in router_model_names)
@@ -4899,10 +4902,10 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
             if backend_id not in LOCAL_CLI_GENERATION_BACKEND_IDS:
                 logger.debug(f"=== Full Prompt ({len(prompt)} chars) ===\n{prompt}\n=== End Prompt ===")
 
-            # 设置生成配置（Anthropic 路由在 _call_litellm_impl 中读取 config.anthropic_max_tokens，其余路由默认 8192）
             generation_config = {
                 "temperature": config.llm_temperature,
                 "response_format": {"type": "json_object"},
+                "gemini_max_output_tokens": config.gemini_report_max_output_tokens,
             }
 
             logger.info(f"[LLM Call] Calling {model_name}...")

@@ -256,6 +256,7 @@ This fork schedules the pre-market report **daily at 08:30 Beijing and Singapore
 | `GEMINI_API_KEY` | Google Gemini API Key | - | Optional |
 | `GEMINI_MODEL` | Primary model name (legacy, `LITELLM_MODEL` preferred) | `gemini-3.6-flash` | No |
 | `GEMINI_MODEL_FALLBACK` | Fallback model (legacy) | `gemini-3.5-flash-lite` | No |
+| `GEMINI_REPORT_MAX_OUTPUT_TOKENS` | Maximum output tokens for individual stock reports on Gemini, including Gemini fallback models | `8192` | No |
 | `ANTHROPIC_API_KEY` | Anthropic Claude API Key | - | Optional |
 | `OPENAI_API_KEY` | OpenAI-compatible API Key | - | Optional |
 | `OPENAI_BASE_URL` | OpenAI-compatible API endpoint | - | Optional |
