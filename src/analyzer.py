@@ -4905,7 +4905,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
             generation_config = {
                 "temperature": config.llm_temperature,
                 "response_format": {"type": "json_object"},
-                "gemini_max_output_tokens": config.gemini_report_max_output_tokens,
+                "gemini_max_output_tokens": getattr(config, "gemini_report_max_output_tokens", None),
             }
 
             logger.info(f"[LLM Call] Calling {model_name}...")
