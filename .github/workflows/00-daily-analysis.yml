@@ -1,9 +1,9 @@
 name: 每日股票分析
 
 on:
-  # 定时触发UTC时间
+  # 工作日 UTC+8 18:00（UTC 10:00）；A 股节假日由下方日历检查跳过。
   schedule:
-    - cron: '30 9 * * *'
+    - cron: '0 10 * * 1-5'
   
   # 手动触发
   workflow_dispatch:
@@ -50,17 +50,42 @@ jobs:
           python-version: '3.11'
           cache: 'pip'
       
+      - name: 检查 A 股交易日
+        id: a_share_session
+        if: github.event_name == 'schedule'
+        run: |
+          python -m pip install 'exchange-calendars>=4.13.0'
+          python - <<'PY'
+          import os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+
+          import exchange_calendars as xcals
+
+          today = datetime.now(ZoneInfo("Asia/Shanghai")).date()
+          calendar = xcals.get_calendar("XSHG")
+          if not calendar.first_session.date() <= today <= calendar.last_session.date():
+              raise SystemExit(f"A 股交易日历未覆盖 {today}，停止自动报告。")
+          is_open = calendar.is_session(today)
+          print(f"{today} (UTC+8)：{'A 股交易日' if is_open else 'A 股休市，跳过分析与通知'}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"open={str(is_open).lower()}", file=output)
+          PY
+
       - name: 安装依赖
+        if: github.event_name != 'schedule' || steps.a_share_session.outputs.open == 'true'
         run: |
           pip install --upgrade pip
           pip install -r requirements.txt
           python -c "import futu; print('✅ futu SDK import OK')"
       
       - name: 创建必要目录
+        if: github.event_name != 'schedule' || steps.a_share_session.outputs.open == 'true'
         run: |
           mkdir -p data logs reports
       
       - name: 执行股票分析
+        if: github.event_name != 'schedule' || steps.a_share_session.outputs.open == 'true'
         env:
           # ==========================================
           # AI 配置
@@ -606,7 +631,7 @@ jobs:
           fi
       
       - name: 显示运行结果
-        if: always()
+        if: always() && (github.event_name != 'schedule' || steps.a_share_session.outputs.open == 'true')
         run: |
           echo ""
           echo "=========================================="
